@@ -10,6 +10,7 @@ const COLORS = {
     'Заплановано': '#4c6fff', 'Проведено': '#2e9e6b', 'Відпрацювання': '#2e9e6b',
     'Пропущено (учень)': '#e6892e', 'Пропущено (викладач)': '#9333ea'
 };
+const RC = { 'Пройдено': '#2e9e6b', 'З зауваженням': '#e6892e', 'Не пройдено': '#c62828' };
 const dash = () => html`<span class="muted">—</span>`;
 const dots = w => '●'.repeat(w) + '○'.repeat(5 - w);
 const plural = (n, [a, b, c]) => { const m = n % 100, d = n % 10; return `${n} ${m > 10 && m < 15 ? c : d === 1 ? a : d >= 2 && d <= 4 ? b : c}`; };
@@ -37,14 +38,12 @@ export function planTab(s) {
         const topicCell = typed ? html`<b>${l.topic}</b>` : pe
             ? pe.items.map(i => html`<div><b>${i.name}</b>${i.parts > 1 ? ` (${i.part}/${i.parts})` : ''}<div class="muted pl-t">${i.topic}</div></div>`) : dash();
         const withSk = pe ? pe.items.filter(i => i.skills.length) : [], nSk = withSk.reduce((a, i) => a + i.skills.length, 0); return html`<tr class="${l === next ? 'pl-next' : ''}">
-          <td><b>${ua(dateFrom(l.date))}</b><br><span class="muted">${DAYS_SHORT[dateFrom(l.date).getDay()]} ${l.startTime}</span></td>
-          <td>${topicCell}</td>
+          <td><b>${ua(dateFrom(l.date))}</b><br><span class="muted">${DAYS_SHORT[dateFrom(l.date).getDay()]} ${l.startTime}</span><div class="muted" style="font-size:12px">${l.status}</div></td>          <td>${topicCell}</td>
           <td>${nSk ? html`<details class="pl-det"><summary>Що повторити · ${plural(nSk, ['пункт', 'пункти', 'пунктів'])}</summary>
             ${withSk.map(i => html`${withSk.length > 1 ? html`<div class="pl-sh">${i.name}</div>` : ''}<ul class="pl-ul">${i.skills.map(k => html`<li>${k}</li>`)}</ul>`)}</details>` : dash()}</td>
             <td>${dash()}</td>
           <td>${hw.length ? hw.map(h => html`<div>${h.task}</div>`) : dash()}</td>
-          <td><span class="hwpill" style="background:${c}22;color:${c}">${l.status}</span></td>
-          <td>${l.comment ? l.comment : dash()}</td></tr>`;
+          <td>${l.result ? html`<span class="hwpill" style="background:${RC[l.result]}22;color:${RC[l.result]}">${l.result}</span>` : dash()}</td>          <td>${l.comment ? l.comment : dash()}</td></tr>`;
     })}
     </table></div></div>`;
 }

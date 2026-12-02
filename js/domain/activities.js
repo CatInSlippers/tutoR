@@ -2,7 +2,7 @@ import { nextId } from '../core/schema.js';
 import { dateFrom, dateKey, addDays } from '../core/dates.js';
 
 // Справа репетитора: { id, title, category, date, startTime, durationMinutes }
-export const CATEGORIES = ['Підготовка матеріалів', 'Формування звітності', 'Планування', 'Навчання й розвиток', 'Адміністративне', 'Особисте', 'Інше'];
+export const CATEGORIES = ['Підготовка матеріалів', 'Зустріч з опікунами', 'Формування звітності', 'Особиста справа', 'Інше'];
 const MAX_REPEATS = 60;
 
 function clean(v) {
@@ -10,7 +10,7 @@ function clean(v) {
     if (!title) throw new Error('Вкажіть назву справи.');
     if (!v.date || !v.startTime) throw new Error('Вкажіть дату й час початку.');
     if (!(v.durationMinutes >= 5)) throw new Error('Тривалість має бути не менше 5 хвилин.');
-    return { title, category: v.category || CATEGORIES[0], date: v.date, startTime: v.startTime, durationMinutes: v.durationMinutes };
+    return { title, category: v.category || CATEGORIES[0], date: v.date, startTime: v.startTime, durationMinutes: v.durationMinutes, comment: String(v.comment || '').trim() };
 }
 
 // Викликати всередині store.update. Усі перевірки — до змін.

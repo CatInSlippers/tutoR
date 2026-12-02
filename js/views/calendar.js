@@ -1,13 +1,15 @@
 import { html, mount, delegate } from '../core/html.js';
 import * as store from '../core/store.js';
+import * as router from '../core/router.js';
 import { dateKey, dateFrom, addDays, getMonday, ua, DAYS_SHORT, hhmm } from '../core/dates.js';
 import { askNotice, askConfirm } from '../core/ui.js';
 import { openLessonForm } from './lessonForm.js';
-import { saveHomework } from '../domain/homework.js';
-import { dayItems, vacationOf, statusClass, createLesson, findLesson, updateLesson, deleteLesson } from '../domain/lessons.js';
-import { lessonTopic } from '../domain/plan.js';
 import { openActivityForm } from './activityForm.js';
+import { saveHomework } from '../domain/homework.js';
 import { createActivity, updateActivity, deleteActivity } from '../domain/activities.js';
+import { lessonTopic } from '../domain/plan.js';
+import { busyMinutes, fmtDur } from '../domain/dayload.js';
+import { dayItems, vacationOf, statusClass, isLive, createLesson, findLesson, updateLesson, deleteLesson } from '../domain/lessons.js';
 
 let mode = 'week', anchor = new Date(); // стан навігації живе між перемальовуваннями
 const pad = n => String(n).padStart(2, '0');
@@ -81,7 +83,7 @@ export function renderCalendar(el) {
     body = html`<div class="wk">${[0, 1, 2, 3, 4, 5, 6].map(i => {
       const d = addDays(ws, i), key = dateKey(d), items = dayItems(st, d);
       const vac = st.students.map(s => ({ s, v: vacationOf(s, d) })).filter(x => x.v);
-      return html`<div class="wday ${key === today ? 'today' : ''}"><div class="wh">${DAYS_SHORT[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}</div>
+      return html`<div class="wday ${key === today ? 'today' : ''}"><div class="wh" data-act="day" data-day="${key}" title="Відкрити день">${DAYS_SHORT[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}${items.some(isLive) ? html` <span class="wload">${fmtDur(busyMinutes(items))}</span>` : ''}</div>
         ${vac.map(x => html`<span class="vac">${x.s.firstName}: ${x.v.reason}</span>`)}
         ${items.length ? items.map(x => chip(x, false)) : html`<div class="none">—</div>`}<button class="addday" data-act="addday" data-day="${key}" title="Додати заняття">+</button></div>`;
     })}</div>`;
@@ -91,26 +93,35 @@ export function renderCalendar(el) {
     for (let i = 0; i < 42; i++) {
       const d = addDays(gs, i); if (i >= 35 && d.getMonth() !== m) break;
       const key = dateKey(d), items = dayItems(st, d);
-      cells.push(html`<div class="mcell ${d.getMonth() !== m ? 'out' : ''} ${key === today ? 'today' : ''}"><span class="mnum" data-act="day" data-day="${key}">${d.getDate()}</span>
-        ${items.slice(0, 3).map(x => chip(x, true))}${items.length > 3 ? html`<span class="more" data-act="day" data-day="${key}">+${items.length - 3} ще</span>` : ''}</div>`);
+      cells.push(html`<div class="mcell ${d.getMonth() !== m ? 'out' : ''} ${key === today ? 'today' : ''}" data-act="day" data-day="${key}" title="Відкрити день"><span class="mnum">${d.getDate()}</span>
+        ${items.slice(0, 3).map(x => chip(x, true))}${items.length > 3 ? html`<span class="more">+${items.length - 3} ще</span>` : ''}</div>`);
     }
     body = html`<div class="mgrid">${DAYS_SHORT.slice(1).concat(DAYS_SHORT[0]).map(n => html`<div class="mh">${n}</div>`)}${cells}</div>`;
   }
+  const modeIcon = html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>${mode === 'week' ? html`<path d="M7 15.5h10" stroke-width="3"/>` : html`<path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" stroke-width="3"/>`}</svg>`;
   mount(el, html`<div class="cal-head"><div><h2>Календар</h2><div class="muted">${title}</div></div>
-    <div class="row"><button class="primary" data-act="add">+ Заняття</button><button data-act="addact">+ Справа</button><button data-act="prev" title="Назад">‹</button><button class="todaybtn" data-act="today" title="Сьогодні">${new Date().getDate()}</button><button data-act="next" title="Вперед">›</button>
-    <button class="${mode === 'week' ? 'primary' : ''}" data-act="week">Тиждень</button><button class="${mode === 'month' ? 'primary' : ''}" data-act="month">Місяць</button></div></div>
+       <div class="row"><button class="primary" data-act="add">+ Заняття</button><button data-act="addact">+ Справа</button><button data-act="prev" title="Назад">‹</button><button class="todaybtn" data-act="today" title="Сьогодні">${new Date().getDate()}</button><button data-act="next" title="Вперед">›</button>
+    <button class="modebtn" data-act="toggle" title="${mode === 'week' ? 'Показати місяць' : 'Показати тиждень'}">${modeIcon}</button></div></div>
     ${body}<div class="legend">${LEGEND.map(([c, t]) => html`<span><i style="background:${c}"></i>${t}</span>`)}</div>`);
 
   const shift = n => { anchor = mode === 'week' ? addDays(anchor, 7 * n) : new Date(anchor.getFullYear(), anchor.getMonth() + n, 1); renderCalendar(el); };
   delegate(el, {
     add: () => addLesson(defaultDate()),
-    open: b => editLesson({ id: b.dataset.lid === '' ? null : +b.dataset.lid, studentId: +b.dataset.sid, date: b.dataset.date, slot: b.dataset.slot === '' ? null : +b.dataset.slot }), addday: b => addLesson(b.dataset.day),
+    addact: () => addActivity(defaultDate()),
+    open: b => editLesson({ id: b.dataset.lid === '' ? null : +b.dataset.lid, studentId: +b.dataset.sid, date: b.dataset.date, slot: b.dataset.slot === '' ? null : +b.dataset.slot }),
+    openAct: b => editActivity(+b.dataset.aid),
+    addday: b => addLesson(b.dataset.day),
     prev: () => shift(-1), next: () => shift(1),
     today: () => { anchor = new Date(); renderCalendar(el); },
-    week: () => { const t = new Date(); if (mode !== 'week') anchor = anchor.getFullYear() === t.getFullYear() && anchor.getMonth() === t.getMonth() ? t : new Date(anchor.getFullYear(), anchor.getMonth(), 1); mode = 'week'; renderCalendar(el); },
-    month: () => { mode = 'month'; renderCalendar(el); },
-    day: b => { mode = 'week'; anchor = new Date(b.dataset.day + 'T00:00:00'); renderCalendar(el); },
-    addact: () => addActivity(defaultDate()),
-    openAct: b => editActivity(+b.dataset.aid),
+    toggle: () => {
+      if (mode === 'week') { mode = 'month'; return renderCalendar(el); }
+      const t = new Date(); // повертаючись до тижня, показуємо сьогоднішній тиждень, якщо ми в поточному місяці, інакше перший тиждень місяця
+      anchor = anchor.getFullYear() === t.getFullYear() && anchor.getMonth() === t.getMonth() ? t : new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+      mode = 'week'; renderCalendar(el);
+    },
+    day: b => router.go('/day/' + b.dataset.day)
   });
 }
+
+// Для сторінки дня
+export { addLesson, editLesson, addActivity, editActivity };

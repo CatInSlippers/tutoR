@@ -19,6 +19,7 @@ export async function openActivityForm(date, act = null) {
       <div><label>Хвилин</label><input type="number" name="dur" min="5" step="5" value="${A.durationMinutes || 60}" required></div>
     </div>
     ${edit ? '' : html`<label>Повторювати щотижня до (необов’язково)</label><input type="date" name="until">`}
+    <label>Коментар (необов’язково)</label><textarea name="comment" rows="2">${A.comment || ''}</textarea>
     <div id="note" class="warn" hidden></div>
     ${edit ? html`<button type="button" class="danger" id="del" style="margin-top:14px">Видалити справу</button>` : ''}`.s;
 
@@ -44,5 +45,7 @@ export async function openActivityForm(date, act = null) {
     if (d.returnValue === 'delete') return { delete: true };
     if (d.returnValue !== 'ok') return null;
     const fd = new FormData(d.querySelector('form')), g = k => String(fd.get(k) ?? '').trim();
-    return { title: g('title') || g('category'), category: g('category'), date: g('date'), startTime: g('startTime'), durationMinutes: +g('dur'), until: g('until') };
+    return { title: g('title') || g('category'), category: g('category'), date: g('date'), startTime: g('startTime'), durationMinutes: +g('dur'), until: g('until'), comment: g('comment') };
+
 }
+

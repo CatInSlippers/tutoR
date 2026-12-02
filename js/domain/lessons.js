@@ -2,6 +2,9 @@ import { dateKey, dateFrom, addDays, inside, mins } from '../core/dates.js';
 import { nextId } from '../core/schema.js';
 import { makeStudent } from './students.js';
 import { slotActive } from './schedule.js';
+import { cleanSkills, RESULTS } from './skills.js';
+
+
 export const STATUSES = ['Заплановано', 'Проведено', 'Перенесено', 'Пропущено (учень)', 'Пропущено (викладач)', 'Скасовано', 'Відпрацювання'];
 const CLS = { 'Проведено': 's-done', 'Відпрацювання': 's-done', 'Пропущено (учень)': 's-miss', 'Пропущено (викладач)': 's-missT', 'Перенесено': 's-moved', 'Скасовано': 's-moved' };
 export const statusClass = l => l.unmarked ? 's-unmarked' : CLS[l.status] || '';
@@ -70,7 +73,7 @@ export function createLesson(s, v) {
     st.stage = 'Пробний'; st.studyStart = v.date; st.studyEnd = dateKey(addDays(dateFrom(v.date), 365));
     s.students.push(st);
   }
-  const rec = { id: nextId(s), studentId: st.id, regular: !!v.regular, date: v.date, startTime: v.startTime, durationMinutes: v.durationMinutes, topic: v.topic || 'Заняття', status: v.status, comment: v.comment || '' };
+  const f = { status: v.status, date: v.date, startTime: v.startTime, durationMinutes: v.durationMinutes, topic: v.topic || 'Заняття', comment: v.comment || '', charge: v.charge || '', result: RESULTS.includes(v.result) ? v.result : '', skills: cleanSkills(v.skills) };
   if (v.regular) rec.slot = takeSlot(st, v.date, v.startTime, v.durationMinutes);
   s.lessons.push(rec);
   return rec;
@@ -81,7 +84,7 @@ export function updateLesson(s, orig, v) {
   const st = s.students.find(x => x.id === orig.studentId);
   if (!st) throw new Error('Учня не знайдено.');
   const rec = recOf(s, orig);
-  const f = { status: v.status, date: v.date, startTime: v.startTime, durationMinutes: v.durationMinutes, topic: v.topic || 'Заняття', comment: v.comment || '' };
+  const f = { status: v.status, date: v.date, startTime: v.startTime, durationMinutes: v.durationMinutes, topic: v.topic || 'Заняття', comment: v.comment || '', charge: v.charge || '', result: RESULTS.includes(v.result) ? v.result : '', skills: cleanSkills(v.skills) };
   if (orig.regular && v.date !== orig.date) { // перенесення регулярного: на старій даті «Перенесено», на новій — окреме заняття
     if (rec) rec.status = 'Перенесено';
     else s.lessons.push({ id: nextId(s), studentId: st.id, regular: true, slot: orig.slot, date: orig.date, startTime: orig.startTime, durationMinutes: orig.durationMinutes, topic: orig.topic, comment: '', status: 'Перенесено' });

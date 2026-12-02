@@ -91,7 +91,7 @@ async function editMaterial(id) {
     };
     const paintSug = () => {
       const t = qi.value.trim().toLowerCase();
-      const pool = db.students.filter(s => !sel.has(s.id) && (t ? s.name.toLowerCase().includes(t) || (s.phone || '').includes(t) : ACTIVE.includes(s.stage)))
+      const pool = db.students.filter(s => !sel.has(s.id) && (t ? s.name.toLowerCase().includes(t) && !s.archived || (s.phone || '').includes(t) : ACTIVE.includes(s.stage)))
         .sort((x, y) => x.name.localeCompare(y.name, 'uk'));
       sug.innerHTML = pool.length
         ? pool.slice(0, 8).map(s => `<button type="button" class="sug" data-add="${s.id}">${esc(s.name)} <span class="muted">${esc(s.stage || '')}</span></button>`).join('')

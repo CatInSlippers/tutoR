@@ -6,6 +6,7 @@ import { STATUSES, dayItems, isLive } from '../domain/lessons.js';
 import { HW_STATUSES, homeworkOf } from '../domain/homework.js';
 import { currentSlots } from '../domain/schedule.js';
 import { plannedOn } from '../domain/plan.js';
+import { skillsSection, wireSkills, initialRows } from './lessonSkills.js';
 
 const WEEKLY = ['Щонеділі', 'Щопонеділка', 'Щовівторка', 'Щосереди', 'Щочетверга', "Щоп'ятниці", 'Щосуботи'];
 
@@ -14,12 +15,14 @@ const WEEKLY = ['Щонеділі', 'Щопонеділка', 'Щовівтор�
 export async function openLessonForm(date, lesson = null) {
   const st = store.get(), edit = !!lesson, cur = edit ? st.students.find(x => x.id === lesson.studentId) : st.students[0], slot = cur && currentSlots(cur)[0];
   const L = lesson || {}, H = edit ? homeworkOf(st, L.id) : null;
-  const pe = edit && cur ? plannedOn(cur, L.date) : null; // запланована тема на дату цього заняття
+  const pe = edit && cur ? plannedOn(cur, L.date) : null;
+  const skRows = initialRows(edit ? cur : null, edit ? L : null);
+  let readSkills = () => [];
   const planText = pe ? pe.items.map(i => i.name + (i.parts > 1 ? ` (${i.part}/${i.parts})` : '')).join(', ') : '';
 
   const inner = html`
     <label>Учень</label>
-    <select name="student" ${edit ? 'disabled' : ''}>${st.students.map(x => html`<option value="${x.id}" ${x === cur ? 'selected' : ''}>${x.name}</option>`)}${edit ? '' : html`<option value="new" ${cur ? '' : 'selected'}>+ Новий учень (пробне заняття)…</option>`}</select>
+    <select name="student" ${edit ? 'disabled' : ''}>${st.students.filter(x => !x.archived || x === cur).map(x => html`<option value="${x.id}" ${x === cur ? 'selected' : ''}>${x.name}</option>`)}${edit ? '' : html`<option value="new" ${cur ? '' : 'selected'}>+ Новий учень (пробне заняття)…</option>`}</select>
     <div id="newStu" hidden><div class="grid2"><div><label>Ім’я та прізвище</label><input name="ns_name"></div><div><label>Телефон</label><input name="ns_phone"></div></div></div>
     <div class="grid3">
       <div><label>Дата</label><input type="date" name="date" value="${date}" required></div>
@@ -33,6 +36,7 @@ export async function openLessonForm(date, lesson = null) {
     ${pe ? html`<div class="planbox"><b>Заплановано:</b>${pe.items.map(i => html`<div>${i.name}${i.parts > 1 ? ` (${i.part}/${i.parts})` : ''}${i.skills.length ? html`<div class="muted">${i.skills.join('; ')}</div>` : ''}</div>`)}
       <div class="muted" style="margin-top:4px">Якщо поле «Тема» порожнє, на занятті діє запланована тема.</div></div>` : ''}
       <label>Коментар</label><textarea name="comment" rows="2">${L.comment || ''}</textarea>
+      ${skillsSection(edit ? L : null, skRows)}
     <label class="chk" style="margin-top:12px"><input type="checkbox" name="hw" ${H ? 'checked' : ''}> Домашнє завдання</label>
     <div id="hwBox" ${H ? '' : 'hidden'}>
       <label>Опис завдання</label><textarea name="hw_task" rows="2">${H?.task || ''}</textarea>
@@ -76,6 +80,7 @@ export async function openLessonForm(date, lesson = null) {
       refresh();
     });
     if (q('#del')) q('#del').onclick = () => d.close('delete');
+    readSkills = wireSkills(d, skRows);
     hwSync(false); refresh();
   };
 
@@ -87,6 +92,7 @@ export async function openLessonForm(date, lesson = null) {
     studentId: edit ? L.studentId : isNew ? null : +g('student'), newStudent: isNew ? { name: g('ns_name'), phone: g('ns_phone') } : null,
     date: g('date'), startTime: g('startTime'), durationMinutes: +g('dur'), status: g('status'),
     regular: fd.has('regular'), topic: g('topic'), comment: g('comment'),
-    homework: fd.has('hw') ? { task: g('hw_task'), link: g('hw_link'), issueDate: g('date'), dueDate: g('hw_due') } : null
+    homework: fd.has('hw') ? { task: g('hw_task'), link: g('hw_link'), issueDate: g('date'), dueDate: g('hw_due') } : null,
+    result: fd.get('result') || '', skills: readSkills(),
   };
 }

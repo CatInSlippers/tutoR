@@ -17,7 +17,7 @@ export function financeTab(s) {
 
     let bal = 0;
     const ledger = events.map(e => {
-        if (e.kind === 'lesson') bal -= e.r.charged ? s.lessonPrice : 0;
+        if (e.kind === 'lesson') bal -= e.r.charged ? e.r.price : 0;
         else if (e.kind === 'op') bal += e.o.type === 'refund' ? -e.o.amount : e.o.amount;
         return { ...e, bal };
     });
@@ -27,15 +27,14 @@ export function financeTab(s) {
     const lessonRow = ({ r, bal }) => {
         const k = f.rows.indexOf(r);
         const end = P ? Math.min(f.rows.length, (Math.floor(k / f.N) + 1) * f.N) : k + 1; // скільки занять має бути покрито цією оплатою
-        const need = Math.round(Math.max(0, end * s.lessonPrice - f.received) * 100) / 100;
-        const canPay = r.charged && !r.paid && (!P || r === first);
+        const need = Math.round(Math.max(0, f.rows.slice(0, end).reduce((a, x) => a + x.price, 0) - f.received) * 100) / 100; const canPay = r.charged && !r.paid && (!P || r === first);
         const status = !r.charged ? html`<span class="muted">не стосується</span>`
             : r.paid ? html`оплачено ${ua(dateFrom(r.paid))}${r.delay ? html` <span class="late">· затримка ${r.delay} дн.</span>` : ''}`
                 : html`${canPay ? html`<button class="primary tbtn" data-act="finPay" data-sid="${s.id}" data-sum="${need}" title="Покриє також усі попередні заняття">Оплата надійшла</button> ` : ''}${r.pending
                     ? html`<small>очікується до ${ua(dateFrom(r.due))}</small>`
                     : html`<b class="late">борг · прострочено ${r.delay} дн.</b>`}`;
         return html`<tr><td>${ua(dateFrom(r.l.date))}</td><td>Заняття · ${r.l.status}${r.future ? ' (в пакеті)' : ''}</td>
-      <td>${r.charged ? money(s.lessonPrice) : '—'}</td><td></td>${balCell(bal)}<td>${status}</td></tr>`;
+      <td>${r.charged ? money(r.price) : '—'}</td><td></td>${balCell(bal)}<td>${status}</td></tr>`;
     };
 
     const unmarkedRow = ({ l, bal }) => html`<tr class="unm"><td>${ua(dateFrom(l.date))}</td><td>Заняття · не відмічено</td><td>—</td><td></td>${balCell(bal)}

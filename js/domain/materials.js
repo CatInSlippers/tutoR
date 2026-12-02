@@ -37,3 +37,11 @@ export function deleteMaterial(db, id) {
     if (!isFree(m)) throw new Error('Платний матеріал не видаляється, щоб не зникла витрата. Заархівуйте його.');
     db.materials = db.materials.filter(x => x.id !== id);
 }
+
+export function attachStudent(db, materialId, studentId) {
+    const m = db.materials.find(x => x.id === materialId); if (!m) throw new Error('Матеріал не знайдено.');
+    if (!m.studentIds.includes(studentId)) m.studentIds.push(studentId);
+}
+export function detachStudent(db, materialId, studentId) {
+    const m = db.materials.find(x => x.id === materialId); if (m) m.studentIds = m.studentIds.filter(id => id !== studentId);
+}
