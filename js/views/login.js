@@ -1,6 +1,6 @@
 import { html, mount, delegate } from '../core/html.js';
 export function renderLogin(el, { user, error }, handlers) {
-  mount(el, html`<div class="login card"><h1>Система репетитора</h1>
+  mount(el, html`<div class="login card"><h1>tutoR</h1>
     <p class="muted">Дані зберігаються у вашому Google Диску, у прихованій папці застосунку. Ніхто, крім вас, їх не бачить.</p>
     ${error ? html`<div class="errbox">${error}</div>` : ''}
     <div class="stack">

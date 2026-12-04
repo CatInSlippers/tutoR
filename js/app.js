@@ -12,6 +12,8 @@ import { renderMaterials } from './views/materials.js';
 import { renderDay } from './views/day.js';
 import { renderFinance } from './views/finance.js';
 import { renderPricing } from './views/pricing.js';
+import { renderSettings } from './views/settings.js';
+import { renderMessages } from './views/messages.js';
 
 const root = document.getElementById('app'), USER_KEY = 'tutor.user';
 const savedUser = () => { try { return JSON.parse(localStorage.getItem(USER_KEY)); } catch { return null; } };
@@ -29,6 +31,8 @@ router.route('/materials', () => setView(renderMaterials, 'materials'));
 router.route('/day/:date', ({ date }) => setView(el => renderDay(el, date)));
 router.route('/finance', () => setView(renderFinance, 'finance'));
 router.route('/pricing', () => setView(renderPricing, 'pricing'));
+router.route('/settings', () => setView(renderSettings, 'settings'));
+router.route('/messages', () => setView(renderMessages, 'messages'));
 
 // --- статус збереження ---
 const LABELS = { loading: ['Завантаження…', ''], saved: ['Збережено', 'ok'], dirty: ['Є зміни…', 'warn'], saving: ['Зберігаю…', 'warn'], offline: ['Немає зв’язку', 'bad'], error: ['Помилка збереження', 'bad'], conflict: ['Конфлікт', 'bad'], auth: ['Потрібен вхід', 'bad'], demo: ['Демо: дані не зберігаються', 'warn'] };
@@ -59,8 +63,9 @@ async function signIn(prompt) {
 function startDemo() { store.enterDemo(seed()); startApp(); }
 
 function startApp() {
-  mount(root, html`<header class="top"><h1>Система репетитора</h1>
-    <nav class="nav"><a href="#/" data-nav="home">Учні й календар</a><a href="#/modules" data-nav="modules">Модулі навчання</a><a href="#/materials" data-nav="materials">Матеріали</a><a href="#/finance" data-nav="finance">Аналіз</a><a href="#/pricing" data-nav="pricing">Ціноутворення</a></nav>
+  mount(root, html`<header class="top"><h1>tutoR</h1>
+    <nav class="nav"><a href="#/" data-nav="home">Учні й календар</a><a href="#/modules" data-nav="modules">Модулі навчання</a><a href="#/materials" data-nav="materials">Матеріали</a><a href="#/finance" data-nav="finance">Аналіз</a><a href="#/pricing" data-nav="pricing">Ціноутворення</a> <a href="#/messages" data-nav="messages">Повідомлення</a>
+<a href="#/settings" data-nav="settings">Налаштування</a></nav>
     <span id="status" class="pill"></span>
     <span class="who">${store.isDemo() ? 'Демо-режим' : user.email}</span>
     <button data-act="export">Експорт</button><button data-act="import">Імпорт</button><button data-act="logout">Вийти</button></header>
