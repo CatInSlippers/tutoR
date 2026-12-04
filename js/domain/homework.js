@@ -14,3 +14,10 @@ export function saveHomework(s, lessonRec, v, prevId = null) {
     if (i >= 0) Object.assign(s.homework[i], v, { lessonId: lessonRec.id });
     else s.homework.push({ id: nextId(s), studentId: lessonRec.studentId, lessonId: lessonRec.id, status: 'Видано', submittedDate: '', grade: '', comment: '', ...v });
 }
+
+// Прострочене ДЗ: досі «Видано», а строк здачі минув. Архівних учнів не враховуємо. Спершу найдавніші.
+export const overdueHomework = (s, today) => s.homework
+    .filter(h => h.status === 'Видано' && h.dueDate && h.dueDate < today)
+    .map(h => ({ h, student: s.students.find(x => x.id === h.studentId) }))
+    .filter(x => x.student && !x.student.archived)
+    .sort((a, b) => a.h.dueDate.localeCompare(b.h.dueDate));

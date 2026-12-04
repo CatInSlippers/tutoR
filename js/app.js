@@ -60,7 +60,7 @@ function startDemo() { store.enterDemo(seed()); startApp(); }
 
 function startApp() {
   mount(root, html`<header class="top"><h1>Система репетитора</h1>
-    <nav class="nav"><a href="#/" data-nav="home">Учні й календар</a><a href="#/modules" data-nav="modules">Модулі навчання</a><a href="#/materials" data-nav="materials">Матеріали</a><a href="#/finance" data-nav="finance">Фінанси</a><a href="#/pricing" data-nav="pricing">Ціноутворення</a></nav>
+    <nav class="nav"><a href="#/" data-nav="home">Учні й календар</a><a href="#/modules" data-nav="modules">Модулі навчання</a><a href="#/materials" data-nav="materials">Матеріали</a><a href="#/finance" data-nav="finance">Аналіз</a><a href="#/pricing" data-nav="pricing">Ціноутворення</a></nav>
     <span id="status" class="pill"></span>
     <span class="who">${store.isDemo() ? 'Демо-режим' : user.email}</span>
     <button data-act="export">Експорт</button><button data-act="import">Імпорт</button><button data-act="logout">Вийти</button></header>
